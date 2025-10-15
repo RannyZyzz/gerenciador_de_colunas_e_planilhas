@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gerenciador de Colunas CSV</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 10px;
+            background: #f5f5f5;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+        }
+
+        #top-buttons>* {
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        #table-container {
+            max-height: 400px;
+            overflow: auto;
+            background: white;
+            border: 1px solid #ccc;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 600px;
+        }
+
+        th,
+        td {
+            border: 1px solid #ccc;
+            padding: 4px 8px;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        th {
+            background: #007acc;
+            color: white;
+            position: sticky;
+            top: 0;
+        }
+
+        label {
+            margin-right: 5px;
+            font-weight: bold;
+        }
+
+        select,
+        input[type="text"] {
+            padding: 4px 6px;
+            margin-right: 10px;
+        }
+
+        button {
+            padding: 6px 12px;
+            cursor: pointer;
+            border: none;
+            border-radius: 3px;
+        }
+
+        button.primary {
+            background: #2196F3;
+            color: white;
+        }
+
+        button.success {
+            background: #4CAF50;
+            color: white;
+        }
+
+        button.danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .section {
+            margin-top: 15px;
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+        }
+
+        .search-input {
+            width: 180px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Gerenciador de Colunas</h1>
+
+    <div id="top-buttons" class="section">
+        <input type="file" id="inputCsv" accept=".csv,.xlsx,.xls" />
+        <button id="saveCsvBtn">Salvar CSV</button>
+        <button id="saveExcelBtn">Salvar Excel</button>
+        <button id="saveProfileBtn">Salvar Perfil</button>
+        <button id="loadProfileBtn">Carregar Perfil</button>
+        <button id="autoAdjustBtn" class="primary">Ajustar Colunas</button>
+    </div>
+
+    <div class="section">
+        <h3>Mover Coluna</h3>
+        <label for="searchFrom">De:</label>
+        <input type="text" id="searchFrom" class="search-input" placeholder="Pesquisar..." />
+        <select id="comboFrom"></select>
+
+        <label for="searchTo">Antes de:</label>
+        <input type="text" id="searchTo" class="search-input" placeholder="Pesquisar..." />
+        <select id="comboTo"></select>
+
+        <button id="moveBtn">Mover</button>
+    </div>
+
+    <div class="section">
+        <h3>Renomear Coluna</h3>
+        <label for="searchRename">Coluna:</label>
+        <input type="text" id="searchRename" class="search-input" placeholder="Pesquisar..." />
+        <select id="comboRename"></select>
+
+        <label for="newName">Novo nome:</label>
+        <input type="text" id="newName" style="width: 200px;" />
+
+        <button id="renameBtn" class="success">OK</button>
+        <button id="clearBtn" class="danger">Limpar</button>
+    </div>
+
+    <div id="table-container" class="section">
+        <table id="dataTable">
+            <thead></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <script>
+        (() => {
+            // Estado principal
+            let data = [];            // Array de objetos (linhas)
+            let columns = [];         // Array de nomes de colunas atuais (renomeadas + movidas)
+            let columnHistory = {};   // Histórico {oldName: {original_name, current_name, old_index, new_index}}
+
+            // Elementos DOM
+            const inputCsv = document.getElementById('inputCsv');
+            const saveCsvBtn = document.getElementById('saveCsvBtn');
+            const saveExcelBtn = document.getElementById('saveExcelBtn');
+            const saveProfileBtn = document.getElementById('saveProfileBtn');
+            const loadProfileBtn = document.getElementById('loadProfileBtn');
+            const autoAdjustBtn = document.getElementById('autoAdjustBtn');
+            const dataTable = document.getElementById('dataTable');
+            const comboFrom = document.getElementById('comboFrom');
+            const comboTo = document.getElementById('comboTo');
+            const comboRename = document.getElementById('comboRename');
+            const searchFrom = document.getElementById('searchFrom');
+            const searchTo = document.getElementById('searchTo');
+            const searchRename = document.getElementById('searchRename');
+            const moveBtn = document.getElementById('moveBtn');
+            const renameBtn = document.getElementById('renameBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const newNameInput = document.getElementById('newName');
+
+            // Função para download
+            function downloadFile(content, filename, contentType) {
+                const blob = new Blob([content], { type: contentType });
+                const url = URL.createObjectURL(blob);
+
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+
+                document.body.appendChild(a);
+                a.click();
+
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                }, 0);
+            }
+
+
+            // ---------- Funções utilitárias ----------
+            function preprocessData(rows) {
+                return rows.map(row => {
+                    // Remove quebras de linha e espaços
+                    for (const k in row) {
+                        if (typeof row[k] === 'string') {
+                            row[k] = row[k].replace(/[\n\r]/g, ' ').trim();
+                        }
+                    }
+                    // Extrair motivoExtraido: procurar célula que contém "motivo:" e pegar o valor da célula anterior
+                    let motivoExtraido = "";
+                    const values = Object.values(row);
+                    for (let i = 1; i < values.length; i++) {
+                        if (typeof values[i] === 'string' && values[i].toLowerCase().includes("motivo:")) {
+                            motivoExtraido = values[i - 1] || "";
+                            break;
+                        }
+                    }
+                    row.motivoExtraido = motivoExtraido;
+                    return row;
+                });
+            }
+
+            function updateColumnHistory() {
+                columnHistory = {};
+                const originalCols = Object.keys(data[0]);
+                originalCols.forEach((col, i) => {
+                    columnHistory[col] = {
+                        old_name: col,
+                        new_name: col,
+                        old_index: i,
+                        new_index: i
+                    };
+                });
+            }
+
+            function renderTable() {
+                // Limpar table
+                dataTable.tHead.innerHTML = '';
+                dataTable.tBodies[0].innerHTML = '';
+
+                // Cabeçalho
+                const trHead = document.createElement('tr');
+                columns.forEach(col => {
+                    const th = document.createElement('th');
+                    th.textContent = col;
+                    trHead.appendChild(th);
+                });
+                dataTable.tHead.appendChild(trHead);
+
+                // Linhas (mostrar até 50)
+                const tbody = dataTable.tBodies[0];
+                data.slice(0, 50).forEach(row => {
+                    const tr = document.createElement('tr');
+                    columns.forEach(col => {
+                        const td = document.createElement('td');
+                        td.textContent = row[col] || '';
+                        tr.appendChild(td);
+                    });
+                    tbody.appendChild(tr);
+                });
+            }
+
+            function updateCombos() {
+                function updateCombo(combo, vals) {
+                    combo.innerHTML = '';
+                    vals.forEach(v => {
+                        const option = document.createElement('option');
+                        option.value = v;
+                        option.textContent = v;
+                        combo.appendChild(option);
+                    });
+                    if (vals.length > 0) combo.value = vals[0];
+                }
+                updateCombo(comboFrom, columns);
+                updateCombo(comboRename, columns);
+                updateCombo(comboTo, ['(final)', ...columns]);
+            }
+
+            function filterCombo(combo, searchText, includeFinal = false) {
+                let vals = [];
+                const search = searchText.trim().toLowerCase();
+                if (search === '' || search === 'pesquisar...') {
+                    vals = columns;
+                } else {
+                    vals = columns.filter(c => c.toLowerCase().includes(search));
+                }
+                if (includeFinal) {
+                    vals = ['(final)', ...vals];
+                }
+                combo.innerHTML = '';
+                vals.forEach(v => {
+                    const option = document.createElement('option');
+                    option.value = v;
+                    option.textContent = v;
+                    combo.appendChild(option);
+                });
+                if (vals.length > 0) combo.value = vals[0];
+                else combo.value = '';
+            }
+
+            // ---------- Eventos de filtros de combos ----------
+            searchFrom.addEventListener('input', () => filterCombo(comboFrom, searchFrom.value));
+            searchTo.addEventListener('input', () => {
+                const includeFinal = searchTo.value.trim() === '';
+                filterCombo(comboTo, searchTo.value, includeFinal);
+            });
+            searchRename.addEventListener('input', () => filterCombo(comboRename, searchRename.value));
+
+            // ---------- Botões e funcionalidades principais ----------
+
+            inputCsv.addEventListener('change', e => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const fileName = file.name.toLowerCase();
+                const isExcel = fileName.endsWith('.xlsx') || fileName.endsWith('.xls');
+
+                if (isExcel) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const dataBinary = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(dataBinary, { type: 'array' });
+                        const sheetName = workbook.SheetNames[0];
+                        const sheet = workbook.Sheets[sheetName];
+                        const jsonData = XLSX.utils.sheet_to_json(sheet, { defval: '' }); // defval evita valores "undefined"
+
+                        data = preprocessData(jsonData);
+                        columns = Object.keys(data[0]);
+                        updateColumnHistory();
+                        renderTable();
+                        updateCombos();
+                    };
+                    reader.readAsArrayBuffer(file);
+                } else {
+                    Papa.parse(file, {
+                        header: true,
+                        skipEmptyLines: true,
+                        complete: function (results) {
+                            data = preprocessData(results.data);
+                            columns = Object.keys(data[0]);
+                            updateColumnHistory();
+                            renderTable();
+                            updateCombos();
+                        }
+                    });
+                }
+            });
+
+            function moveColumn() {
+                const colFrom = comboFrom.value;
+                const colTo = comboTo.value;
+
+                if (!columns.includes(colFrom)) {
+                    alert("Selecione uma coluna válida para mover.");
+                    return;
+                }
+
+                // Remove colFrom da lista atual
+                const oldIdx = columns.indexOf(colFrom);
+                columns.splice(oldIdx, 1);
+
+                // Se colTo == '(final)', adiciona no final
+                if (colTo === '(final)' || !columns.includes(colTo)) {
+                    columns.push(colFrom);
+                } else {
+                    const idxTo = columns.indexOf(colTo);
+                    columns.splice(idxTo, 0, colFrom);
+                }
+
+                // Atualiza columnHistory new_index
+                columns.forEach((col, idx) => {
+                    // Encontra a chave do columnHistory cujo new_name === col
+                    for (const key in columnHistory) {
+                        if (columnHistory[key].new_name === col) {
+                            columnHistory[key].new_index = idx;
+                            break;
+                        }
+                    }
+                });
+
+                renderTable();
+                updateCombos();
+            }
+
+
+            moveBtn.addEventListener('click', moveColumn);
+
+            function renameColumn() {
+                const oldName = comboRename.value;
+                const newName = newNameInput.value.trim();
+
+                if (!oldName) {
+                    alert('Selecione uma coluna para renomear.');
+                    return;
+                }
+                if (newName === '') {
+                    alert('Digite um novo nome para a coluna.');
+                    return;
+                }
+                if (columns.includes(newName)) {
+                    alert('Já existe uma coluna com esse nome.');
+                    return;
+                }
+
+                // Atualizar nome na lista de colunas
+                const idx = columns.indexOf(oldName);
+                columns[idx] = newName;
+
+                // Atualizar em cada linha dos dados
+                data.forEach(row => {
+                    if (row.hasOwnProperty(oldName)) {
+                        row[newName] = row[oldName];
+                        delete row[oldName];
+                    }
+                });
+
+                // Atualiza columnHistory para alterar new_name
+                for (const key in columnHistory) {
+                    if (columnHistory[key].new_name === oldName) {
+                        columnHistory[key].new_name = newName;
+                        break;
+                    }
+                }
+
+                renderTable();
+                updateCombos();
+                newNameInput.value = '';
+            }
+
+
+            renameBtn.addEventListener('click', renameColumn);
+
+            clearBtn.addEventListener('click', () => {
+                newNameInput.value = '';
+                searchRename.value = '';
+                searchFrom.value = '';
+                searchTo.value = '';
+
+                // Atualiza os combos após limpar para mostrar todas opções
+                filterCombo(comboRename, '');
+                filterCombo(comboFrom, '');
+                filterCombo(comboTo, '', true);
+            });
+
+            function saveCsv() {
+                if (data.length === 0) {
+                    alert('Nenhum dado para salvar.');
+                    return;
+                }
+                // Construir CSV string
+                const header = columns.join(',');
+                const rowsCsv = data.map(row => {
+                    return columns.map(col => {
+                        let val = row[col] || '';
+                        // Escapar valores com vírgula ou aspas
+                        if (typeof val === 'string' && (val.includes(',') || val.includes('"'))) {
+                            val = '"' + val.replace(/"/g, '""') + '"';
+                        }
+                        return val;
+                    }).join(',');
+                });
+                const csvString = [header, ...rowsCsv].join('\r\n');
+                downloadFile(csvString, 'reorganizado.csv', 'text/csv');
+            }
+
+            saveCsvBtn.addEventListener('click', saveCsv);
+
+            function saveExcel() {
+                if (data.length === 0) {
+                    alert('Nenhum dado para salvar.');
+                    return;
+                }
+                // Criar worksheet e workbook usando SheetJS
+                const wsData = [
+                    columns,
+                    ...data.map(row => columns.map(col => row[col] || ''))
+                ];
+                const ws = XLSX.utils.aoa_to_sheet(wsData);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "Relatório");
+                XLSX.writeFile(wb, "reorganizado.xlsx");
+            }
+
+            saveExcelBtn.addEventListener('click', saveExcel);
+
+            function saveProfile() {
+                if (columns.length === 0) {
+                    alert('Nenhum perfil para salvar.');
+                    return;
+                }
+
+                // Gerar array ordenado por new_index para ficar coerente
+                const profile = Object.values(columnHistory)
+                    .sort((a, b) => a.new_index - b.new_index)
+                    .map(({ old_name, new_name, old_index, new_index }) => ({
+                        old_name,
+                        new_name,
+                        old_index,
+                        new_index
+                    }));
+
+                const jsonStr = JSON.stringify(profile, null, 2);
+                downloadFile(jsonStr, 'perfil.json', 'application/json');
+            }
+
+
+            saveProfileBtn.addEventListener('click', saveProfile);
+
+            function loadProfile() {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.json';
+                input.onchange = e => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        try {
+                            const profile = JSON.parse(reader.result);
+
+                            // Verifica se é array e tem as propriedades certas
+                            if (!Array.isArray(profile)) {
+                                alert('Perfil inválido. Esperado um array.');
+                                return;
+                            }
+                            if (data.length === 0) {
+                                alert('Carregue um CSV antes de aplicar o perfil.');
+                                return;
+                            }
+
+                            const dataColumns = Object.keys(data[0]);
+                            // Verifica se todas old_name existem no dataColumns
+                            const missingOldCols = profile.filter(p => !dataColumns.includes(p.old_name));
+                            if (missingOldCols.length > 0) {
+                                alert(`Perfil contém colunas que não existem no CSV carregado: ${missingOldCols.map(c => c.old_name).join(', ')}`);
+                                return;
+                            }
+
+                            // Atualiza columnHistory
+                            columnHistory = {};
+                            profile.forEach(p => {
+                                columnHistory[p.old_name] = {
+                                    old_name: p.old_name,
+                                    new_name: p.new_name,
+                                    old_index: p.old_index,
+                                    new_index: p.new_index
+                                };
+                            });
+
+                            // Atualiza columns ordenado por new_index
+                            columns = profile
+                                .slice()
+                                .sort((a, b) => a.new_index - b.new_index)
+                                .map(p => p.new_name);
+
+                            // Atualiza dados: renomear as propriedades de cada linha conforme new_name
+                            data.forEach(row => {
+                                profile.forEach(({ old_name, new_name }) => {
+                                    if (old_name !== new_name && row.hasOwnProperty(old_name)) {
+                                        row[new_name] = row[old_name];
+                                        delete row[old_name];
+                                    }
+                                });
+                            });
+
+                            renderTable();
+                            updateCombos();
+                        } catch (err) {
+                            alert('Erro ao carregar perfil: ' + err.message);
+                        }
+                    };
+                    reader.readAsText(file);
+                };
+                input.click();
+            }
+
+
+            loadProfileBtn.addEventListener('click', loadProfile);
+
+            // Ajustar colunas automaticamente para ordenação (como no Python)
+            function autoAdjustColumns() {
+                if (columns.length === 0) return;
+                // Apenas re-renderizar a tabela para ajustar a visualização
+                renderTable();
+                updateCombos();
+            }
+
+            autoAdjustBtn.addEventListener('click', autoAdjustColumns);
+
+            // Inicializa selects vazios
+            updateCombos();
+
+        })();
+    </script>
+
+</body>
+
+</html>
