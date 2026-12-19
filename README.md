@@ -1,82 +1,111 @@
-# 📊 Gerenciador de Colunas CSV
+# Gerenciador de Colunas
 
-Uma aplicação web simples, leve e responsiva para visualizar, reorganizar e renomear colunas de arquivos CSV e Excel. Ideal para analistas de dados, profissionais de ETL, e qualquer pessoa que deseje manipular rapidamente a estrutura de dados tabulares direto no navegador.
+Ferramenta estática para reorganizar, renomear, ocultar e exportar colunas de CSV e Excel. Tudo roda no navegador: o conteúdo da planilha não é enviado a um servidor.
 
-## 🚀 Funcionalidades
+Útil para quem precisa ajustar o cabeçalho de um arquivo antes de importá-lo em outro sistema, sem instalar Python, sem planilha online e sem criar conta.
 
-- 📁 Importar arquivos `.csv`, `.xlsx` e `.xls`
-- ✏️ Renomear colunas
-- 🔀 Reordenar colunas (movendo antes de outra ou para o final)
-- 💾 Exportar como CSV ou Excel
-- 📥 Salvar e carregar perfis de organização
-- 📐 Ajuste automático de colunas
-- 🔍 Filtro e busca por colunas nos menus suspensos
-- 🌐 Totalmente client-side (nenhum dado é enviado para servidores)
+## O que faz
 
-## 📦 Tecnologias Utilizadas
+- Abre `.csv`, `.xlsx` e `.xls`, inclusive Excel com várias abas
+- Permite escolher codificação e separador do CSV (UTF-8, Windows-1252, vírgula, ponto e vírgula, tabulação)
+- Reordena e renomeia colunas, e oculta colunas da pré-visualização e da exportação
+- Mostra quantas linhas existem no arquivo e quantas estão na pré-visualização
+- Exporta CSV com UTF-8 BOM (para o Excel no Windows) e Excel, preservando `0` e `false`
+- Salva e reaplica um perfil JSON. Colunas novas do arquivo não somem, e um arquivo que já veio renomeado ainda pode ser reconhecido
+- Ajusta a largura das colunas visíveis ao texto da pré-visualização
 
-- HTML5 + CSS3 (com suporte responsivo)
-- JavaScript puro (sem frameworks)
-- [PapaParse](https://www.papaparse.com/) - para leitura de arquivos CSV
-- [SheetJS (xlsx)](https://sheetjs.com/) - para leitura e escrita de arquivos Excel
+## Privacidade
 
-## 📁 Como Usar
+A leitura, a edição e a exportação acontecem na memória do navegador. Não há analytics nem cookies de rastreamento. A hospedagem só entrega os arquivos do site. O perfil JSON guarda a organização das colunas, não as células. Detalhes na seção [Privacidade](index.html#privacidade) da página.
 
-1. Clone este repositório ou baixe os arquivos:
-    ```bash
-   git clone https://github.com/RannyZyzz/gerenciador-colunas-csv.git
-    ```
+## Como usar no computador
 
-2. Abra o arquivo `index.html` em qualquer navegador moderno:
-
-   ```bash
-   open index.html
-   ```
-
-3. Use a interface para:
-
-   * Carregar um arquivo
-   * Reorganizar ou renomear colunas
-   * Salvar os dados em CSV/Excel
-   * Salvar ou carregar um perfil de reorganização
-
-## 🧩 Estrutura do Projeto
-
-```
-📁 gerenciador-colunas-csv/
-├── index.html         # Página principal com toda a lógica JS embutida
-└── README.md          # Este arquivo
+```bash
+git clone https://github.com/RannyZyzz/gerenciador_de_colunas_e_planilhas.git
+cd gerenciador_de_colunas_e_planilhas
 ```
 
-## 🧠 Lógica de Perfil
+Abra `index.html` em um navegador moderno (Chrome, Edge, Firefox ou Safari). Os scripts são arquivos comuns, sem etapa de build.
 
-O recurso de "perfil" permite salvar um JSON com:
+Se preferir servir a pasta:
 
-* Ordem original e nova das colunas
-* Nomes antigos e novos
-* Índices antigos e novos
+```bash
+python3 -m http.server 8080
+```
 
-Assim, você pode aplicar o mesmo padrão de colunas em múltiplos arquivos CSV/Excel.
+Depois acesse `http://localhost:8080`. Há um arquivo de exemplo em `exemplos/clientes.csv` com acentos, zero, `false`, vírgula no cabeçalho e quebra de linha.
 
-## 🛠️ Melhorias Futuras
+## Publicar de graça
 
-* Suporte a múltiplas abas ou visualização completa de dados
-* Edição direta das células (modo planilha)
-* Suporte a arrastar-e-soltar colunas
-* Temas claro/escuro
+O site é uma pasta estática. Não há comando de build: a raiz do repositório é o site.
 
-## ✅ Requisitos
+### GitHub Pages
 
-* Navegador moderno (Chrome, Firefox, Edge, Safari)
-* Não é necessário servidor ou instalação
+1. Faça merge deste projeto na branch padrão (`master`).
+2. No GitHub, abra **Settings → Pages**.
+3. Em **Build and deployment**, escolha **Deploy from a branch**.
+4. Selecione a branch `master` e a pasta **`/ (root)`**. Salve.
+5. Alguns minutos depois a página fica em `https://rannyzzz.github.io/gerenciador_de_colunas_e_planilhas/`.
 
-## ⚖️ Licença
+Topics sugeridos para o repositório: `csv`, `excel`, `xlsx`, `javascript`, `spreadsheet`, `github-pages`, `privacy`.
 
-Este projeto está licenciado sob a [MIT License](LICENSE).
+### Cloudflare Pages
 
----
+1. Crie um projeto apontando para este repositório.
+2. Deixe o comando de build vazio.
+3. Use a raiz (`.`) como diretório de saída.
+4. O arquivo `_headers` aplica uma Content-Security-Policy nesse ambiente.
 
-### 👤 Autor
+Se o endereço publicado não for o do GitHub Pages, atualize `canonical` e `og:url` em `index.html`, além de `robots.txt` e `sitemap.xml`.
 
-Desenvolvido por **[Ranniêr Reis](https://github.com/RannyZyzz)**.
-Contribuições, feedbacks e melhorias são sempre bem-vindos!
+## Estrutura
+
+```
+gerenciador_de_colunas_e_planilhas/
+├── index.html
+├── styles.css
+├── js/
+│   ├── core.js          # CSV, perfil, contagens (sem DOM)
+│   └── app.js           # interface
+├── vendor/              # Papa Parse 5.7.2 e SheetJS 0.20.3
+├── exemplos/clientes.csv
+├── tests/core.test.mjs
+├── LICENSE
+└── README.md
+```
+
+## Perfis
+
+Salvar perfil gera um JSON versão 2:
+
+```json
+{
+  "version": 2,
+  "columns": [
+    { "originalName": "Nome, completo", "name": "nome", "order": 0, "hidden": false }
+  ]
+}
+```
+
+Perfis antigos, no formato de lista com `old_name`, `new_name`, `old_index` e `new_index`, continuam válidos. Ao aplicar:
+
+- a correspondência começa pelo nome original da coluna;
+- se o arquivo já chegou com o nome novo, esse nome também serve;
+- colunas do arquivo que o perfil não cita ficam no final e a página avisa;
+- colunas do perfil que não existem neste arquivo são ignoradas, sem desfazer o resto.
+
+## Testes
+
+```bash
+node --test tests/core.test.mjs
+```
+
+O teste de interface (`tests/browser.test.mjs`) usa Playwright e é opcional. Sem o pacote instalado, ele é ignorado.
+
+## Bibliotecas
+
+Papa Parse 5.7.2 (MIT) e SheetJS 0.20.3 (Apache-2.0) estão em `vendor/`, com hashes e SRI anotados em `vendor/README.md`. A interface escreve os valores da planilha com `textContent`, não com `innerHTML`.
+
+## Licença
+
+[MIT](LICENSE). Desenvolvido por [Ranniêr Reis](https://github.com/RannyZyzz).

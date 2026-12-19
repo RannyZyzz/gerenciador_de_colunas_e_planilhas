@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rannyzzz.github.io/gerenciador_de_colunas_e_planilhas/sitemap.xml

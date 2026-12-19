@@ -1,1 +1,6 @@
 index_copy.html
+.DS_Store
+node_modules
+*.log
+.playwright/
+test-results/
