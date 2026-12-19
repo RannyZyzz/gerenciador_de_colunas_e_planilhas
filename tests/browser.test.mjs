@@ -21,7 +21,7 @@ try {
 
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'sha256-9JwJZVQdyP9nrWgjMmlV1NO7AKrI705jjJc/o6UfK0I='",
+  "script-src 'self' 'sha256-P+6KjRfmBm2ZA5B8iEt/FsktRILYQOPTxYDgXhKDrFE='",
   "style-src 'self'",
   "img-src 'self' data:",
   "font-src 'self'",
@@ -116,6 +116,13 @@ if (!chromium) {
     throw new Error("A leitura do arquivo não terminou.");
   }
 
+  async function assertChaveVisivel(page) {
+    const box = await page.locator("#copiar-chave").boundingBox();
+    const view = page.viewportSize();
+    assert.ok(box, "botão da chave aleatória");
+    assert.ok(box.y >= 0 && box.y + box.height <= view.height + 1, "botão da chave fora da tela");
+  }
+
   async function waitForText(page, selector, pattern) {
     const deadline = Date.now() + 8000;
     let text = "";
@@ -147,6 +154,7 @@ if (!chromium) {
     assert.match(await page.locator("#privacidade").innerText(), /não recebe a planilha/);
     assert.match(await page.locator("#faq").innerText(), /pré-visualização/);
     assert.equal(await page.locator("#tabela").isHidden(), true);
+    assert.equal(await page.locator("#aviso").isVisible(), false);
     assert.deepEqual(errors, []);
     await page.close();
   });
@@ -307,7 +315,7 @@ if (!chromium) {
     const { page, errors } = await openPage(390, 844);
     await loadAndWait(page, join(root, "exemplos/clientes.csv"));
     const viewport = page.viewportSize();
-    for (const selector of [".site-header", ".filebar", ".workspace", ".preview"]) {
+    for (const selector of [".site-header", ".site-footer", ".filebar", ".workspace", ".preview"]) {
       const box = await page.locator(selector).boundingBox();
       assert.ok(box, selector);
       assert.ok(box.width <= viewport.width + 1, selector);
@@ -317,6 +325,84 @@ if (!chromium) {
     assert.deepEqual(errors, []);
     await page.screenshot({ path: "/tmp/ui-mobile.png", fullPage: true });
     await page.close();
+  });
+
+  test("o apoio via Pix abre um modal acessível e copia o BR Code", async () => {
+    const pix = require(join(root, "js/pix.js"));
+    const payload = pix.buildPixPayload();
+    const legacyHost = "ranny" + "zzz";
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      permissions: ["clipboard-read", "clipboard-write"]
+    });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(String(error)));
+    page.on("console", (message) => {
+      if (message.type() !== "error") return;
+      const text = message.text();
+      if (/favicon\.ico/i.test(text)) return;
+      errors.push(text);
+    });
+    await page.goto(base + "/");
+    await page.waitForSelector("#abrir-pix");
+
+    assert.equal(
+      await page.locator('link[rel="canonical"]').getAttribute("href"),
+      "https://rannyzyzz.github.io/gerenciador_de_colunas_e_planilhas/"
+    );
+    assert.equal((await page.content()).includes(legacyHost), false);
+    assert.equal(await page.locator("#pix-backdrop").isHidden(), true);
+
+    await page.click("#abrir-pix");
+    await page.waitForSelector("#pix-dialog");
+    assert.equal(await page.getAttribute("#pix-dialog", "role"), "dialog");
+    assert.equal(await page.getAttribute("#pix-dialog", "aria-modal"), "true");
+    assert.match(
+      await page.locator("#pix-descricao").innerText(),
+      /100% gratuita, sem anúncios e roda inteiramente no seu navegador/
+    );
+    assert.equal((await page.locator("#pix-copia").innerText()).trim(), payload);
+    assert.equal((await page.locator("#pix-chave").innerText()).trim(), pix.PIX_KEY);
+    assert.equal(payload.includes("53039865802BR"), true);
+    assert.equal(await page.locator(".pix-qr-frame svg").count(), 1);
+    const qrBg = await page.locator(".pix-qr-frame").evaluate((el) => getComputedStyle(el).backgroundColor);
+    assert.equal(qrBg, "rgb(255, 255, 255)");
+    await assertChaveVisivel(page);
+
+    const lightDialog = await page.locator("#pix-dialog").evaluate((el) => getComputedStyle(el).backgroundColor);
+    await page.emulateMedia({ colorScheme: "dark" });
+    const darkDialog = await page.locator("#pix-dialog").evaluate((el) => getComputedStyle(el).backgroundColor);
+    const darkQr = await page.locator(".pix-qr-frame").evaluate((el) => getComputedStyle(el).backgroundColor);
+    assert.notEqual(lightDialog, darkDialog);
+    assert.equal(darkQr, "rgb(255, 255, 255)");
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await assertChaveVisivel(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+
+    await page.click("#copiar-pix");
+    await page.waitForFunction(() => document.querySelector("#copiar-pix").textContent === "Copiado");
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), payload);
+
+    await page.click("#copiar-chave");
+    await page.waitForFunction(() => document.querySelector("#copiar-chave").textContent === "Copiado");
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), pix.PIX_KEY);
+
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#pix-backdrop", { state: "hidden" });
+    assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), "abrir-pix");
+
+    await page.click("#abrir-pix-rodape");
+    await page.waitForSelector("#pix-dialog");
+    await page.mouse.click(8, 8);
+    await page.waitForSelector("#pix-backdrop", { state: "hidden" });
+    assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), "abrir-pix-rodape");
+
+    const resources = await page.evaluate(() => performance.getEntriesByType("resource").map((entry) => entry.name));
+    assert.deepEqual(resources.filter((url) => !url.startsWith(base)), []);
+    assert.deepEqual(errors, []);
+    await context.close();
   });
 
   test("captura a área de trabalho no desktop", async () => {

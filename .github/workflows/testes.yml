@@ -12,5 +12,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Testes de planilha, CSV e perfil
-        run: node --test tests/core.test.mjs
+      - name: Testes de planilha, CSV, perfil e Pix
+        run: node --test tests/core.test.mjs tests/pix.test.mjs
