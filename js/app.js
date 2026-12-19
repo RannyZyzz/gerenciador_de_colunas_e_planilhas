@@ -11,6 +11,8 @@
   var loading = false;
   var renderingSheet = false;
   var state = emptyState();
+  var pixOpener = null;
+  var copyTimer = 0;
 
   function emptyState() {
     return {
@@ -77,6 +79,18 @@
     els.estadoVazio = byId("estado-vazio");
     els.tabela = byId("tabela");
     els.ferramenta = byId("ferramenta");
+    els.abrirPix = byId("abrir-pix");
+    els.abrirPixRodape = byId("abrir-pix-rodape");
+    els.pixBackdrop = byId("pix-backdrop");
+    els.pixDialog = byId("pix-dialog");
+    els.pixFechar = byId("pix-fechar");
+    els.pixCopia = byId("pix-copia");
+    els.pixChave = byId("pix-chave");
+    els.copiarPix = byId("copiar-pix");
+    els.copiarChave = byId("copiar-chave");
+    els.pixStatus = byId("pix-status");
+
+    bindPix();
 
     if (!core || !Papa || !XLSX) {
       notify(
@@ -766,6 +780,180 @@
       th.style.width = width + "px";
       th.style.minWidth = width + "px";
     });
+  }
+
+  function syncPixText() {
+    var pix = window.PixApoio;
+    if (!pix) return;
+    els.pixCopia.textContent = pix.buildPixPayload();
+    els.pixChave.textContent = pix.PIX_KEY;
+  }
+
+  function pixBackground() {
+    return [
+      document.querySelector(".skip-link"),
+      document.querySelector(".site-header"),
+      document.querySelector("main"),
+      document.querySelector(".site-footer")
+    ].filter(Boolean);
+  }
+
+  function openPix(opener) {
+    pixOpener = opener || document.activeElement;
+    syncPixText();
+    els.pixBackdrop.hidden = false;
+    document.body.classList.add("pix-open");
+    pixBackground().forEach(function (el) {
+      el.inert = true;
+    });
+    els.abrirPix.setAttribute("aria-expanded", "true");
+    els.abrirPixRodape.setAttribute("aria-expanded", "true");
+    els.pixDialog.focus();
+  }
+
+  function resetCopyButtons() {
+    window.clearTimeout(copyTimer);
+    [els.copiarPix, els.copiarChave].forEach(function (button) {
+      button.textContent = button.getAttribute("data-label");
+      button.classList.remove("is-copied");
+    });
+  }
+
+  function closePix() {
+    if (els.pixBackdrop.hidden) return;
+    els.pixBackdrop.hidden = true;
+    document.body.classList.remove("pix-open");
+    pixBackground().forEach(function (el) {
+      el.inert = false;
+    });
+    els.abrirPix.setAttribute("aria-expanded", "false");
+    els.abrirPixRodape.setAttribute("aria-expanded", "false");
+    els.pixStatus.textContent = "";
+    resetCopyButtons();
+    if (pixOpener && typeof pixOpener.focus === "function") pixOpener.focus();
+  }
+
+  function pixFocusable() {
+    return Array.prototype.filter.call(
+      els.pixDialog.querySelectorAll("button, [href], input, select, textarea"),
+      function (el) {
+        return !el.disabled && el.getAttribute("aria-hidden") !== "true";
+      }
+    );
+  }
+
+  function onPixKeydown(event) {
+    if (els.pixBackdrop.hidden) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closePix();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    var items = pixFocusable();
+    if (!items.length) return;
+    var first = items[0];
+    var last = items[items.length - 1];
+    var atEdge = event.shiftKey
+      ? document.activeElement === first || document.activeElement === els.pixDialog
+      : document.activeElement === last;
+    if (!atEdge) return;
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  }
+
+  function selectNode(el) {
+    var range = document.createRange();
+    range.selectNodeContents(el);
+    var selection = window.getSelection();
+    if (!selection) return;
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  function fallbackCopy(text) {
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.setAttribute("aria-hidden", "true");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    els.pixDialog.appendChild(area);
+    area.focus();
+    area.select();
+    var ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (error) {
+      ok = false;
+    }
+    area.remove();
+    return ok;
+  }
+
+  function markCopied(button, message) {
+    resetCopyButtons();
+    button.textContent = "Copiado";
+    button.classList.add("is-copied");
+    els.pixStatus.textContent = message;
+    copyTimer = window.setTimeout(function () {
+      button.textContent = button.getAttribute("data-label");
+      button.classList.remove("is-copied");
+    }, 2000);
+  }
+
+  function copyPixValue(text, button, source, message) {
+    function finish(ok) {
+      if (els.pixBackdrop.hidden) return;
+      button.focus();
+      if (!ok) {
+        selectNode(source);
+        els.pixStatus.textContent = "Não foi possível copiar. O código foi selecionado para você copiar manualmente.";
+        return;
+      }
+      markCopied(button, message);
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        finish(true);
+      }).catch(function () {
+        finish(fallbackCopy(text));
+      });
+      return;
+    }
+    finish(fallbackCopy(text));
+  }
+
+  function bindPix() {
+    syncPixText();
+    els.abrirPix.addEventListener("click", function () {
+      openPix(els.abrirPix);
+    });
+    els.abrirPixRodape.addEventListener("click", function () {
+      openPix(els.abrirPixRodape);
+    });
+    els.pixFechar.addEventListener("click", closePix);
+    els.pixBackdrop.addEventListener("click", function (event) {
+      if (event.target === els.pixBackdrop) closePix();
+    });
+    els.copiarPix.addEventListener("click", function () {
+      copyPixValue(
+        (els.pixCopia.textContent || "").trim(),
+        els.copiarPix,
+        els.pixCopia,
+        "Pix Copia e Cola copiado."
+      );
+    });
+    els.copiarChave.addEventListener("click", function () {
+      copyPixValue(
+        (els.pixChave.textContent || "").trim(),
+        els.copiarChave,
+        els.pixChave,
+        "Chave aleatória copiada."
+      );
+    });
+    document.addEventListener("keydown", onPixKeydown);
   }
 
   if (document.readyState === "loading") {

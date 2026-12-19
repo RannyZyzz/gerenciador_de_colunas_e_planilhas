@@ -45,7 +45,7 @@ O site é uma pasta estática. Não há comando de build: a raiz do repositório
 2. No GitHub, abra **Settings → Pages**.
 3. Em **Build and deployment**, escolha **Deploy from a branch**.
 4. Selecione a branch `master` e a pasta **`/ (root)`**. Salve.
-5. Alguns minutos depois a página fica em `https://rannyzzz.github.io/gerenciador_de_colunas_e_planilhas/`.
+5. Alguns minutos depois a página fica em `https://rannyzyzz.github.io/gerenciador_de_colunas_e_planilhas/`.
 
 Topics sugeridos para o repositório: `csv`, `excel`, `xlsx`, `javascript`, `spreadsheet`, `github-pages`, `privacy`.
 
@@ -66,10 +66,12 @@ gerenciador_de_colunas_e_planilhas/
 ├── styles.css
 ├── js/
 │   ├── core.js          # CSV, perfil, contagens (sem DOM)
+│   ├── pix.js           # BR Code Pix de valor livre
 │   └── app.js           # interface
 ├── vendor/              # Papa Parse 5.7.2 e SheetJS 0.20.3
 ├── exemplos/clientes.csv
 ├── tests/core.test.mjs
+├── tests/pix.test.mjs
 ├── LICENSE
 └── README.md
 ```
@@ -97,7 +99,7 @@ Perfis antigos, no formato de lista com `old_name`, `new_name`, `old_index` e `n
 ## Testes
 
 ```bash
-node --test tests/core.test.mjs
+node --test tests/core.test.mjs tests/pix.test.mjs
 ```
 
 O teste de interface (`tests/browser.test.mjs`) usa Playwright e é opcional. Sem o pacote instalado, ele é ignorado.
