@@ -1,589 +1,311 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Gerenciador de Colunas CSV</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 10px;
-            background: #f5f5f5;
-        }
-
-        h1 {
-            margin-bottom: 10px;
-        }
-
-        #top-buttons>* {
-            margin-right: 10px;
-            margin-bottom: 10px;
-        }
-
-        #table-container {
-            max-height: 400px;
-            overflow: auto;
-            background: white;
-            border: 1px solid #ccc;
-        }
-
-        table {
-            border-collapse: collapse;
-            width: 100%;
-            min-width: 600px;
-        }
-
-        th,
-        td {
-            border: 1px solid #ccc;
-            padding: 4px 8px;
-            text-align: left;
-            white-space: nowrap;
-        }
-
-        th {
-            background: #007acc;
-            color: white;
-            position: sticky;
-            top: 0;
-        }
-
-        label {
-            margin-right: 5px;
-            font-weight: bold;
-        }
-
-        select,
-        input[type="text"] {
-            padding: 4px 6px;
-            margin-right: 10px;
-        }
-
-        button {
-            padding: 6px 12px;
-            cursor: pointer;
-            border: none;
-            border-radius: 3px;
-        }
-
-        button.primary {
-            background: #2196F3;
-            color: white;
-        }
-
-        button.success {
-            background: #4CAF50;
-            color: white;
-        }
-
-        button.danger {
-            background: #f44336;
-            color: white;
-        }
-
-        .section {
-            margin-top: 15px;
-            background: white;
-            padding: 10px;
-            border-radius: 6px;
-        }
-
-        .search-input {
-            width: 180px;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gerenciador de Colunas — CSV e Excel no navegador</title>
+  <meta name="description" content="Reorganize, renomeie e exporte colunas de CSV e Excel no navegador. Os arquivos são processados localmente e não são enviados para servidores.">
+  <meta name="author" content="Ranniêr Reis">
+  <meta name="robots" content="index, follow">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f0e8">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141614">
+  <!-- Se publicar em outro domínio, atualize canonical, og:url e o sitemap. -->
+  <link rel="canonical" href="https://rannyzzz.github.io/gerenciador_de_colunas_e_planilhas/">
+  <meta property="og:title" content="Gerenciador de Colunas — CSV e Excel no navegador">
+  <meta property="og:description" content="Reorganize, renomeie e exporte colunas de CSV e Excel no navegador. Os arquivos são processados localmente e não são enviados para servidores.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://rannyzzz.github.io/gerenciador_de_colunas_e_planilhas/">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Gerenciador de Colunas — CSV e Excel no navegador">
+  <meta name="twitter:description" content="Reorganize, renomeie e exporte colunas de CSV e Excel no navegador. Os arquivos são processados localmente e não são enviados para servidores.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Gerenciador de Colunas","description":"Reorganize, renomeie e exporte colunas de CSV e Excel no navegador. Os arquivos são processados localmente e não são enviados para servidores.","url":"https://rannyzzz.github.io/gerenciador_de_colunas_e_planilhas/","applicationCategory":"BusinessApplication","operatingSystem":"Qualquer","browserRequirements":"Requer JavaScript em um navegador moderno.","inLanguage":"pt-BR","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},"author":{"@type":"Person","name":"Ranniêr Reis","url":"https://github.com/RannyZyzz"}}</script>
 </head>
-
 <body>
+  <a class="skip-link" href="#ferramenta">Ir para a ferramenta</a>
 
-    <h1>Gerenciador de Colunas</h1>
+  <header class="site-header">
+      <div class="shell header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="currentColor"></rect>
+            <rect x="6" y="8" width="20" height="3.5" rx="1" fill="#f3f0e8"></rect>
+            <rect x="6" y="14" width="9" height="3.5" rx="1" fill="#d7efe9"></rect>
+            <rect x="17" y="14" width="9" height="3.5" rx="1" fill="#d7efe9"></rect>
+            <rect x="6" y="20" width="9" height="3.5" rx="1" fill="#f3f0e8"></rect>
+            <rect x="17" y="20" width="9" height="3.5" rx="1" fill="#f3f0e8"></rect>
+          </svg>
+          <div>
+            <p class="eyebrow">Ferramenta local para CSV e Excel</p>
+            <h1>Gerenciador de Colunas</h1>
+            <p class="lede">Organize a ordem e o nome das colunas antes de levar a planilha para outro sistema. A leitura e a exportação acontecem neste navegador.</p>
+          </div>
+        </div>
+        <p class="privacy-pill">Seus arquivos não saem deste navegador</p>
+      </div>
+      <nav aria-label="Seções da página">
+        <a href="#ferramenta">Ferramenta</a>
+        <a href="#como-usar">Como usar</a>
+        <a href="#faq">Perguntas frequentes</a>
+        <a href="#privacidade">Privacidade</a>
+      </nav>
+    </div>
+  </header>
 
-    <div id="top-buttons" class="section">
-        <input type="file" id="inputCsv" accept=".csv,.xlsx,.xls" />
-        <button id="saveCsvBtn">Salvar CSV</button>
-        <button id="saveExcelBtn">Salvar Excel</button>
-        <button id="saveProfileBtn">Salvar Perfil</button>
-        <button id="loadProfileBtn">Carregar Perfil</button>
-        <button id="autoAdjustBtn" class="primary">Ajustar Colunas</button>
+  <main class="shell">
+    <noscript>
+      <p class="notice" data-type="error">Esta ferramenta precisa de JavaScript para ler os arquivos no seu navegador. O conteúdo da planilha não é enviado a um servidor.</p>
+    </noscript>
+
+    <div id="aviso" class="notice" hidden tabindex="-1">
+      <p id="aviso-texto"></p>
+      <button type="button" id="aviso-fechar">Fechar aviso</button>
     </div>
 
-    <div class="section">
-        <h3>Mover Coluna</h3>
-        <label for="searchFrom">De:</label>
-        <input type="text" id="searchFrom" class="search-input" placeholder="Pesquisar..." />
-        <select id="comboFrom"></select>
+    <section id="ferramenta" aria-labelledby="titulo-ferramenta">
+      <h2 id="titulo-ferramenta" class="visually-hidden">Ferramenta</h2>
 
-        <label for="searchTo">Antes de:</label>
-        <input type="text" id="searchTo" class="search-input" placeholder="Pesquisar..." />
-        <select id="comboTo"></select>
+      <section class="panel filebar" aria-labelledby="titulo-arquivo">
+        <h3 id="titulo-arquivo">Arquivo</h3>
+        <div id="zona-arquivo" class="dropzone">
+          <p id="rotulo-arquivo" class="field-label">Planilha (CSV, XLSX ou XLS)</p>
+          <div class="file-row">
+            <label class="file-button">
+              Escolher arquivo
+              <input id="arquivo" class="sr-file" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-describedby="dica-arquivo">
+            </label>
+            <p id="nome-arquivo" class="file-name">Nenhum arquivo selecionado.</p>
+          </div>
+          <p id="dica-arquivo" class="hint">Você também pode arrastar o arquivo até esta área. Nada do conteúdo é enviado a um servidor.</p>
+        </div>
 
-        <button id="moveBtn">Mover</button>
+        <div class="field-grid">
+          <div>
+            <label for="codificacao">Codificação do CSV</label>
+            <select id="codificacao">
+              <option value="auto">Automática</option>
+              <option value="utf-8">UTF-8</option>
+              <option value="windows-1252">Windows-1252 (Excel em português)</option>
+              <option value="utf-16le">UTF-16</option>
+            </select>
+          </div>
+          <div>
+            <label for="separador">Separador do CSV</label>
+            <select id="separador">
+              <option value="auto">Automático</option>
+              <option value=",">Vírgula (,)</option>
+              <option value=";">Ponto e vírgula (;)</option>
+              <option value="tab">Tabulação</option>
+              <option value="|">Barra vertical (|)</option>
+            </select>
+          </div>
+        </div>
+        <p id="dica-leitura" class="hint">Se os acentos saírem errados ou as colunas vierem juntas, mude a codificação ou o separador. A leitura é refeita na hora.</p>
+
+        <div id="campo-aba" hidden>
+          <label for="aba">Aba do Excel</label>
+          <select id="aba"></select>
+          <p class="hint">Trocar a aba lê essa aba do zero e descarta os ajustes feitos na aba anterior.</p>
+        </div>
+      </section>
+
+      <div class="workspace">
+        <div class="tools">
+          <section class="panel" aria-labelledby="titulo-acoes">
+            <h3 id="titulo-acoes">Exportar e perfis</h3>
+            <div class="button-row">
+              <button type="button" id="salvar-csv" class="primary" disabled>Exportar CSV</button>
+              <button type="button" id="salvar-excel" disabled>Exportar Excel</button>
+              <button type="button" id="salvar-perfil" disabled>Salvar perfil</button>
+              <button type="button" id="carregar-perfil">Carregar perfil</button>
+              <button type="button" id="ajustar-largura" disabled aria-describedby="dica-largura">Ajustar largura</button>
+              <button type="button" id="restaurar" disabled>Restaurar colunas</button>
+            </div>
+            <input id="arquivo-perfil" type="file" accept=".json,application/json" hidden>
+            <p class="hint">O perfil guarda ordem, nomes e colunas ocultas, sem as células. Colunas do arquivo que não estejam no perfil continuam no final.</p>
+            <p id="dica-largura" class="hint">Ajustar largura só muda a pré-visualização. A exportação inclui todas as linhas, não só as que aparecem na tabela. Um clique duplo no cabeçalho ajusta uma coluna.</p>
+          </section>
+
+          <section class="panel" aria-labelledby="titulo-mover">
+            <h3 id="titulo-mover">Mover coluna</h3>
+            <div class="field">
+              <label for="busca-origem">Pesquisar origem</label>
+              <input id="busca-origem" type="text" placeholder="Filtrar colunas" autocomplete="off" disabled>
+            </div>
+            <div class="field">
+              <label for="coluna-origem">Mover</label>
+              <select id="coluna-origem" disabled></select>
+            </div>
+            <div class="field">
+              <label for="busca-destino">Pesquisar destino</label>
+              <input id="busca-destino" type="text" placeholder="Filtrar colunas" autocomplete="off" disabled>
+            </div>
+            <div class="field">
+              <label for="coluna-destino">Colocar antes de</label>
+              <select id="coluna-destino" disabled></select>
+            </div>
+            <button type="button" id="mover" disabled>Mover</button>
+          </section>
+
+          <section class="panel" aria-labelledby="titulo-renomear">
+            <h3 id="titulo-renomear">Renomear coluna</h3>
+            <div class="field">
+              <label for="busca-renomear">Pesquisar coluna</label>
+              <input id="busca-renomear" type="text" placeholder="Filtrar colunas" autocomplete="off" disabled>
+            </div>
+            <div class="field">
+              <label for="coluna-renomear">Coluna</label>
+              <select id="coluna-renomear" disabled></select>
+            </div>
+            <div class="field">
+              <label for="novo-nome">Novo nome</label>
+              <input id="novo-nome" type="text" maxlength="200" autocomplete="off" disabled>
+            </div>
+            <div class="button-row">
+              <button type="button" id="renomear" class="primary" disabled>Renomear</button>
+              <button type="button" id="limpar-campos" disabled>Limpar campos</button>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="titulo-ocultar">
+            <h3 id="titulo-ocultar">Ocultar coluna</h3>
+            <p class="hint">Ocultar tira a coluna da pré-visualização e da exportação. Você pode mostrá-la de novo antes de fechar a página.</p>
+            <div class="field">
+              <label for="coluna-ocultar">Coluna</label>
+              <select id="coluna-ocultar" disabled></select>
+            </div>
+            <div class="button-row">
+              <button type="button" id="ocultar" disabled>Ocultar</button>
+              <button type="button" id="mostrar-todas" hidden>Mostrar todas</button>
+            </div>
+            <ul id="lista-ocultas" class="hidden-list"></ul>
+          </section>
+        </div>
+
+        <section class="panel preview" aria-labelledby="titulo-preview">
+          <div class="preview-head">
+            <h3 id="titulo-preview">Pré-visualização</h3>
+            <p id="resumo">Nenhum arquivo carregado.</p>
+          </div>
+          <dl class="stats">
+            <div>
+              <dt>Linhas no arquivo</dt>
+              <dd id="stat-linhas">—</dd>
+            </div>
+            <div>
+              <dt>Na pré-visualização</dt>
+              <dd id="stat-preview">—</dd>
+            </div>
+            <div>
+              <dt>Colunas visíveis</dt>
+              <dd id="stat-visiveis">—</dd>
+            </div>
+            <div>
+              <dt>Colunas ocultas</dt>
+              <dd id="stat-ocultas">—</dd>
+            </div>
+          </dl>
+          <p id="nota-preview" class="hint"></p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Tabela de pré-visualização">
+            <p id="estado-vazio">Carregue um CSV ou Excel para ver as colunas aqui. O arquivo permanece no seu navegador.</p>
+            <table id="tabela" hidden>
+              <caption class="visually-hidden">Pré-visualização da planilha. A exportação usa todas as linhas, não só as exibidas.</caption>
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <div class="docs">
+      <section id="como-usar" aria-labelledby="titulo-como-usar">
+        <h2 id="titulo-como-usar">Como usar</h2>
+        <ol>
+          <li>Escolha um arquivo <strong>.csv</strong>, <strong>.xlsx</strong> ou <strong>.xls</strong>, ou arraste-o para a área de arquivo. A primeira linha precisa ser o cabeçalho. Para testar, baixe <a href="exemplos/clientes.csv">exemplos/clientes.csv</a>.</li>
+          <li>Se o Excel tiver mais de uma aba, use <strong>Aba do Excel</strong>. Só a aba escolhida entra na ferramenta.</li>
+          <li>Se um CSV abrir com acentos trocados ou com todas as colunas juntas, ajuste <strong>Codificação</strong> e <strong>Separador</strong>. Arquivos salvos pelo Excel em português costumam usar ponto e vírgula e Windows-1252.</li>
+          <li>Mova, renomeie ou oculte colunas. Ocultar tira a coluna da pré-visualização e dos arquivos exportados, sem apagar o arquivo original.</li>
+          <li>Confira os contadores: <strong>Linhas no arquivo</strong> é o total; <strong>Na pré-visualização</strong> é o que a tabela está mostrando (no máximo 100).</li>
+          <li>Exporte CSV ou Excel. Salve um perfil JSON para repetir a mesma organização em arquivos parecidos. O perfil não contém as células.</li>
+        </ol>
+      </section>
+
+      <section id="faq" aria-labelledby="titulo-faq">
+        <h2 id="titulo-faq">Perguntas frequentes</h2>
+
+        <details>
+          <summary>Meus arquivos são enviados para algum servidor?</summary>
+          <p>Não. A leitura, a organização e a exportação acontecem na memória do seu navegador. O conteúdo da planilha não é transmitido por esta ferramenta. O servidor que hospeda a página — por exemplo GitHub Pages ou Cloudflare Pages — só entrega o HTML, o CSS e o JavaScript, como em qualquer site estático. Não há cadastro, analytics nem cookie de rastreamento.</p>
+        </details>
+
+        <details>
+          <summary>Por que 0 e false precisam de cuidado?</summary>
+          <p>Em planilhas, zero e falso são valores de verdade, diferentes de uma célula vazia. Esta ferramenta preserva os dois na pré-visualização e na exportação. No Excel, um zero numérico continua número e um booleano continua booleano. No CSV, eles aparecem como <code>0</code> e <code>false</code>. Células realmente vazias continuam vazias.</p>
+        </details>
+
+        <details>
+          <summary>O Excel no Windows abre o CSV com acentos errados?</summary>
+          <p>O CSV exportado usa UTF-8 com BOM e quebras de linha no padrão do Windows (CRLF). Isso faz o Excel reconhecer acentos como <em>José</em> e <em>São Paulo</em>. Cabeçalhos e células com vírgula, aspas ou quebra de linha vão entre aspas, e as aspas internas são duplicadas, como pede o formato CSV.</p>
+        </details>
+
+        <details>
+          <summary>A pré-visualização corta o arquivo na exportação?</summary>
+          <p>Não. A tabela mostra no máximo 100 linhas para a página continuar leve. O contador separa as linhas do arquivo das linhas visíveis. Exportar CSV ou Excel inclui todas as linhas e apenas as colunas que não estão ocultas.</p>
+        </details>
+
+        <details>
+          <summary>O que acontece com colunas que não estão no perfil?</summary>
+          <p>Elas são mantidas no final, visíveis, e a página avisa quais são. Se o perfil cita uma coluna que este arquivo não tem, essa parte é ignorada e o restante é aplicado. Se o arquivo já chegou com o nome novo — porque você renomeou a coluna na origem — o perfil tenta reconhecê-la por esse nome, em vez de falhar o carregamento inteiro.</p>
+        </details>
+
+        <details>
+          <summary>Posso escolher a aba de um Excel com várias planilhas?</summary>
+          <p>Sim. Com mais de uma aba, o seletor <strong>Aba do Excel</strong> aparece. A primeira aba é carregada sozinha. Trocar de aba relê os dados originais daquela aba e descarta os ajustes que ainda não foram exportados.</p>
+        </details>
+
+        <details>
+          <summary>O que o botão Ajustar largura faz?</summary>
+          <p>Ele mede o texto visível e define a largura de cada coluna da tabela. Não reordena, não renomeia e não altera o arquivo exportado. Para voltar aos nomes e à ordem originais do arquivo, use <strong>Restaurar colunas</strong>.</p>
+        </details>
+
+        <details>
+          <summary>Quais arquivos são recusados?</summary>
+          <p>Arquivos vazios, Excel corrompido ou protegido por senha, CSV com aspas que não fecham e formatos que não sejam CSV, XLSX ou XLS mostram um aviso na própria página. Arquivos acima de 32 MB também são recusados, porque tudo é processado na memória do navegador. Perfis JSON acima de 2 MB são recusados pelo mesmo motivo.</p>
+        </details>
+      </section>
+
+      <section id="privacidade" aria-labelledby="titulo-privacidade">
+        <h2 id="titulo-privacidade">Privacidade</h2>
+        <p>Esta página foi feita para organizar planilhas sem criar uma cópia delas em servidor nenhum.</p>
+        <ul>
+          <li>O arquivo que você escolhe é lido só na memória do navegador.</li>
+          <li>Renomear, reordenar, ocultar e exportar usam essa cópia local.</li>
+          <li>O perfil JSON descreve a organização das colunas. Ele não inclui as células.</li>
+          <li>Nada do conteúdo é enviado pela ferramenta ao autor do projeto nem a terceiros.</li>
+          <li>Não há cadastro, pixel de anúncio nem cookie de rastreamento nesta página.</li>
+          <li>A hospedagem recebe apenas o pedido normal para abrir a página, como qualquer site. Ela não recebe a planilha.</li>
+        </ul>
+        <p>Quando você exporta, o navegador gera o arquivo e pergunta onde salvá-lo. As bibliotecas de leitura (Papa Parse e SheetJS) estão copiadas neste próprio site, em versões fixas, para a ferramenta não depender de um serviço externo no momento do uso.</p>
+      </section>
     </div>
+  </main>
 
-    <div class="section">
-        <h3>Renomear Coluna</h3>
-        <label for="searchRename">Coluna:</label>
-        <input type="text" id="searchRename" class="search-input" placeholder="Pesquisar..." />
-        <select id="comboRename"></select>
-
-        <label for="newName">Novo nome:</label>
-        <input type="text" id="newName" style="width: 200px;" />
-
-        <button id="renameBtn" class="success">OK</button>
-        <button id="clearBtn" class="danger">Limpar</button>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <p>Feito por <a href="https://github.com/RannyZyzz">Ranniêr Reis</a>. Código sob a <a href="LICENSE">licença MIT</a>.</p>
+      <p><a href="https://github.com/RannyZyzz/gerenciador_de_colunas_e_planilhas">Código-fonte no GitHub</a></p>
     </div>
+  </footer>
 
-    <div id="table-container" class="section">
-        <table id="dataTable">
-            <thead></thead>
-            <tbody></tbody>
-        </table>
-    </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
-    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
-    <script>
-        (() => {
-            // Estado principal
-            let data = [];            // Array de objetos (linhas)
-            let columns = [];         // Array de nomes de colunas atuais (renomeadas + movidas)
-            let columnHistory = {};   // Histórico {oldName: {original_name, current_name, old_index, new_index}}
-
-            // Elementos DOM
-            const inputCsv = document.getElementById('inputCsv');
-            const saveCsvBtn = document.getElementById('saveCsvBtn');
-            const saveExcelBtn = document.getElementById('saveExcelBtn');
-            const saveProfileBtn = document.getElementById('saveProfileBtn');
-            const loadProfileBtn = document.getElementById('loadProfileBtn');
-            const autoAdjustBtn = document.getElementById('autoAdjustBtn');
-            const dataTable = document.getElementById('dataTable');
-            const comboFrom = document.getElementById('comboFrom');
-            const comboTo = document.getElementById('comboTo');
-            const comboRename = document.getElementById('comboRename');
-            const searchFrom = document.getElementById('searchFrom');
-            const searchTo = document.getElementById('searchTo');
-            const searchRename = document.getElementById('searchRename');
-            const moveBtn = document.getElementById('moveBtn');
-            const renameBtn = document.getElementById('renameBtn');
-            const clearBtn = document.getElementById('clearBtn');
-            const newNameInput = document.getElementById('newName');
-
-            // Função para download
-            function downloadFile(content, filename, contentType) {
-                const blob = new Blob([content], { type: contentType });
-                const url = URL.createObjectURL(blob);
-
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = filename;
-
-                document.body.appendChild(a);
-                a.click();
-
-                setTimeout(() => {
-                    document.body.removeChild(a);
-                    URL.revokeObjectURL(url);
-                }, 0);
-            }
-
-
-            // ---------- Funções utilitárias ----------
-            function preprocessData(rows) {
-                return rows.map(row => {
-                    // Remove quebras de linha e espaços
-                    for (const k in row) {
-                        if (typeof row[k] === 'string') {
-                            row[k] = row[k].replace(/[\n\r]/g, ' ').trim();
-                        }
-                    }
-                    // Extrair motivoExtraido: procurar célula que contém "motivo:" e pegar o valor da célula anterior
-                    let motivoExtraido = "";
-                    const values = Object.values(row);
-                    for (let i = 1; i < values.length; i++) {
-                        if (typeof values[i] === 'string' && values[i].toLowerCase().includes("motivo:")) {
-                            motivoExtraido = values[i - 1] || "";
-                            break;
-                        }
-                    }
-                    row.motivoExtraido = motivoExtraido;
-                    return row;
-                });
-            }
-
-            function updateColumnHistory() {
-                columnHistory = {};
-                const originalCols = Object.keys(data[0]);
-                originalCols.forEach((col, i) => {
-                    columnHistory[col] = {
-                        old_name: col,
-                        new_name: col,
-                        old_index: i,
-                        new_index: i
-                    };
-                });
-            }
-
-            function renderTable() {
-                // Limpar table
-                dataTable.tHead.innerHTML = '';
-                dataTable.tBodies[0].innerHTML = '';
-
-                // Cabeçalho
-                const trHead = document.createElement('tr');
-                columns.forEach(col => {
-                    const th = document.createElement('th');
-                    th.textContent = col;
-                    trHead.appendChild(th);
-                });
-                dataTable.tHead.appendChild(trHead);
-
-                // Linhas (mostrar até 50)
-                const tbody = dataTable.tBodies[0];
-                data.slice(0, 50).forEach(row => {
-                    const tr = document.createElement('tr');
-                    columns.forEach(col => {
-                        const td = document.createElement('td');
-                        td.textContent = row[col] || '';
-                        tr.appendChild(td);
-                    });
-                    tbody.appendChild(tr);
-                });
-            }
-
-            function updateCombos() {
-                function updateCombo(combo, vals) {
-                    combo.innerHTML = '';
-                    vals.forEach(v => {
-                        const option = document.createElement('option');
-                        option.value = v;
-                        option.textContent = v;
-                        combo.appendChild(option);
-                    });
-                    if (vals.length > 0) combo.value = vals[0];
-                }
-                updateCombo(comboFrom, columns);
-                updateCombo(comboRename, columns);
-                updateCombo(comboTo, ['(final)', ...columns]);
-            }
-
-            function filterCombo(combo, searchText, includeFinal = false) {
-                let vals = [];
-                const search = searchText.trim().toLowerCase();
-                if (search === '' || search === 'pesquisar...') {
-                    vals = columns;
-                } else {
-                    vals = columns.filter(c => c.toLowerCase().includes(search));
-                }
-                if (includeFinal) {
-                    vals = ['(final)', ...vals];
-                }
-                combo.innerHTML = '';
-                vals.forEach(v => {
-                    const option = document.createElement('option');
-                    option.value = v;
-                    option.textContent = v;
-                    combo.appendChild(option);
-                });
-                if (vals.length > 0) combo.value = vals[0];
-                else combo.value = '';
-            }
-
-            // ---------- Eventos de filtros de combos ----------
-            searchFrom.addEventListener('input', () => filterCombo(comboFrom, searchFrom.value));
-            searchTo.addEventListener('input', () => {
-                const includeFinal = searchTo.value.trim() === '';
-                filterCombo(comboTo, searchTo.value, includeFinal);
-            });
-            searchRename.addEventListener('input', () => filterCombo(comboRename, searchRename.value));
-
-            // ---------- Botões e funcionalidades principais ----------
-
-            inputCsv.addEventListener('change', e => {
-                const file = e.target.files[0];
-                if (!file) return;
-
-                const fileName = file.name.toLowerCase();
-                const isExcel = fileName.endsWith('.xlsx') || fileName.endsWith('.xls');
-
-                if (isExcel) {
-                    const reader = new FileReader();
-                    reader.onload = (e) => {
-                        const dataBinary = new Uint8Array(e.target.result);
-                        const workbook = XLSX.read(dataBinary, { type: 'array' });
-                        const sheetName = workbook.SheetNames[0];
-                        const sheet = workbook.Sheets[sheetName];
-                        const jsonData = XLSX.utils.sheet_to_json(sheet, { defval: '' }); // defval evita valores "undefined"
-
-                        data = preprocessData(jsonData);
-                        columns = Object.keys(data[0]);
-                        updateColumnHistory();
-                        renderTable();
-                        updateCombos();
-                    };
-                    reader.readAsArrayBuffer(file);
-                } else {
-                    Papa.parse(file, {
-                        header: true,
-                        skipEmptyLines: true,
-                        complete: function (results) {
-                            data = preprocessData(results.data);
-                            columns = Object.keys(data[0]);
-                            updateColumnHistory();
-                            renderTable();
-                            updateCombos();
-                        }
-                    });
-                }
-            });
-
-            function moveColumn() {
-                const colFrom = comboFrom.value;
-                const colTo = comboTo.value;
-
-                if (!columns.includes(colFrom)) {
-                    alert("Selecione uma coluna válida para mover.");
-                    return;
-                }
-
-                // Remove colFrom da lista atual
-                const oldIdx = columns.indexOf(colFrom);
-                columns.splice(oldIdx, 1);
-
-                // Se colTo == '(final)', adiciona no final
-                if (colTo === '(final)' || !columns.includes(colTo)) {
-                    columns.push(colFrom);
-                } else {
-                    const idxTo = columns.indexOf(colTo);
-                    columns.splice(idxTo, 0, colFrom);
-                }
-
-                // Atualiza columnHistory new_index
-                columns.forEach((col, idx) => {
-                    // Encontra a chave do columnHistory cujo new_name === col
-                    for (const key in columnHistory) {
-                        if (columnHistory[key].new_name === col) {
-                            columnHistory[key].new_index = idx;
-                            break;
-                        }
-                    }
-                });
-
-                renderTable();
-                updateCombos();
-            }
-
-
-            moveBtn.addEventListener('click', moveColumn);
-
-            function renameColumn() {
-                const oldName = comboRename.value;
-                const newName = newNameInput.value.trim();
-
-                if (!oldName) {
-                    alert('Selecione uma coluna para renomear.');
-                    return;
-                }
-                if (newName === '') {
-                    alert('Digite um novo nome para a coluna.');
-                    return;
-                }
-                if (columns.includes(newName)) {
-                    alert('Já existe uma coluna com esse nome.');
-                    return;
-                }
-
-                // Atualizar nome na lista de colunas
-                const idx = columns.indexOf(oldName);
-                columns[idx] = newName;
-
-                // Atualizar em cada linha dos dados
-                data.forEach(row => {
-                    if (row.hasOwnProperty(oldName)) {
-                        row[newName] = row[oldName];
-                        delete row[oldName];
-                    }
-                });
-
-                // Atualiza columnHistory para alterar new_name
-                for (const key in columnHistory) {
-                    if (columnHistory[key].new_name === oldName) {
-                        columnHistory[key].new_name = newName;
-                        break;
-                    }
-                }
-
-                renderTable();
-                updateCombos();
-                newNameInput.value = '';
-            }
-
-
-            renameBtn.addEventListener('click', renameColumn);
-
-            clearBtn.addEventListener('click', () => {
-                newNameInput.value = '';
-                searchRename.value = '';
-                searchFrom.value = '';
-                searchTo.value = '';
-
-                // Atualiza os combos após limpar para mostrar todas opções
-                filterCombo(comboRename, '');
-                filterCombo(comboFrom, '');
-                filterCombo(comboTo, '', true);
-            });
-
-            function saveCsv() {
-                if (data.length === 0) {
-                    alert('Nenhum dado para salvar.');
-                    return;
-                }
-                // Construir CSV string
-                const header = columns.join(',');
-                const rowsCsv = data.map(row => {
-                    return columns.map(col => {
-                        let val = row[col] || '';
-                        // Escapar valores com vírgula ou aspas
-                        if (typeof val === 'string' && (val.includes(',') || val.includes('"'))) {
-                            val = '"' + val.replace(/"/g, '""') + '"';
-                        }
-                        return val;
-                    }).join(',');
-                });
-                const csvString = [header, ...rowsCsv].join('\r\n');
-                downloadFile(csvString, 'reorganizado.csv', 'text/csv');
-            }
-
-            saveCsvBtn.addEventListener('click', saveCsv);
-
-            function saveExcel() {
-                if (data.length === 0) {
-                    alert('Nenhum dado para salvar.');
-                    return;
-                }
-                // Criar worksheet e workbook usando SheetJS
-                const wsData = [
-                    columns,
-                    ...data.map(row => columns.map(col => row[col] || ''))
-                ];
-                const ws = XLSX.utils.aoa_to_sheet(wsData);
-                const wb = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(wb, ws, "Relatório");
-                XLSX.writeFile(wb, "reorganizado.xlsx");
-            }
-
-            saveExcelBtn.addEventListener('click', saveExcel);
-
-            function saveProfile() {
-                if (columns.length === 0) {
-                    alert('Nenhum perfil para salvar.');
-                    return;
-                }
-
-                // Gerar array ordenado por new_index para ficar coerente
-                const profile = Object.values(columnHistory)
-                    .sort((a, b) => a.new_index - b.new_index)
-                    .map(({ old_name, new_name, old_index, new_index }) => ({
-                        old_name,
-                        new_name,
-                        old_index,
-                        new_index
-                    }));
-
-                const jsonStr = JSON.stringify(profile, null, 2);
-                downloadFile(jsonStr, 'perfil.json', 'application/json');
-            }
-
-
-            saveProfileBtn.addEventListener('click', saveProfile);
-
-            function loadProfile() {
-                const input = document.createElement('input');
-                input.type = 'file';
-                input.accept = '.json';
-                input.onchange = e => {
-                    const file = e.target.files[0];
-                    if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                        try {
-                            const profile = JSON.parse(reader.result);
-
-                            // Verifica se é array e tem as propriedades certas
-                            if (!Array.isArray(profile)) {
-                                alert('Perfil inválido. Esperado um array.');
-                                return;
-                            }
-                            if (data.length === 0) {
-                                alert('Carregue um CSV antes de aplicar o perfil.');
-                                return;
-                            }
-
-                            const dataColumns = Object.keys(data[0]);
-                            // Verifica se todas old_name existem no dataColumns
-                            const missingOldCols = profile.filter(p => !dataColumns.includes(p.old_name));
-                            if (missingOldCols.length > 0) {
-                                alert(`Perfil contém colunas que não existem no CSV carregado: ${missingOldCols.map(c => c.old_name).join(', ')}`);
-                                return;
-                            }
-
-                            // Atualiza columnHistory
-                            columnHistory = {};
-                            profile.forEach(p => {
-                                columnHistory[p.old_name] = {
-                                    old_name: p.old_name,
-                                    new_name: p.new_name,
-                                    old_index: p.old_index,
-                                    new_index: p.new_index
-                                };
-                            });
-
-                            // Atualiza columns ordenado por new_index
-                            columns = profile
-                                .slice()
-                                .sort((a, b) => a.new_index - b.new_index)
-                                .map(p => p.new_name);
-
-                            // Atualiza dados: renomear as propriedades de cada linha conforme new_name
-                            data.forEach(row => {
-                                profile.forEach(({ old_name, new_name }) => {
-                                    if (old_name !== new_name && row.hasOwnProperty(old_name)) {
-                                        row[new_name] = row[old_name];
-                                        delete row[old_name];
-                                    }
-                                });
-                            });
-
-                            renderTable();
-                            updateCombos();
-                        } catch (err) {
-                            alert('Erro ao carregar perfil: ' + err.message);
-                        }
-                    };
-                    reader.readAsText(file);
-                };
-                input.click();
-            }
-
-
-            loadProfileBtn.addEventListener('click', loadProfile);
-
-            // Ajustar colunas automaticamente para ordenação (como no Python)
-            function autoAdjustColumns() {
-                if (columns.length === 0) return;
-                // Apenas re-renderizar a tabela para ajustar a visualização
-                renderTable();
-                updateCombos();
-            }
-
-            autoAdjustBtn.addEventListener('click', autoAdjustColumns);
-
-            // Inicializa selects vazios
-            updateCombos();
-
-        })();
-    </script>
-
+  <!-- Papa Parse 5.7.2 (MIT) e SheetJS 0.20.3 (Apache-2.0), copiados em vendor/. -->
+  <script src="vendor/papaparse-5.7.2.min.js"></script>
+  <script src="vendor/xlsx-0.20.3.full.min.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/app.js"></script>
 </body>
-
 </html>
